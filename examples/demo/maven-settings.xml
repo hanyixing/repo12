@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Build-time Maven settings used by the example app's Dockerfile and by local
+  verification builds.
+
+  Why this exists: this environment's global ~/.m2/settings.xml mirrors Maven
+  Central over plain HTTP, which Maven 3.9+ blocks (maven-default-http-blocker),
+  so fresh dependencies cannot be downloaded. This file pins an HTTPS Aliyun
+  mirror so builds resolve artifacts reliably (also faster from mainland China).
+
+  Usage:
+    mvn -s examples/demo/maven-settings.xml ...
+  The Dockerfile copies this file and passes it to every mvn invocation.
+
+  This file contains NO credentials and is safe to commit. Real release
+  credentials (Central token, GPG) live in a separate, git-ignored settings.xml
+  (see .mvn/settings.xml.template).
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 http://maven.apache.org/xsd/settings-1.0.0.xsd">
+
+  <mirrors>
+    <mirror>
+      <id>aliyun-public-https</id>
+      <name>Aliyun Public (HTTPS)</name>
+      <url>https://maven.aliyun.com/repository/public</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+
+</settings>

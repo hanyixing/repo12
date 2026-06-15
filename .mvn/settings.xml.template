@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  TEMPLATE for the Maven settings.xml used to publish to Maven Central.
+
+  This file is a committed example only. Copy it to ~/.m2/settings.xml (or pass
+  it with `mvn -s`) and fill in REAL values. The real settings.xml is git-ignored
+  (see the "secrets / local config" block in .gitignore) so credentials are never
+  committed. CI provides these via the secrets referenced in
+  .github/workflows/release.yml.
+
+  Required values:
+    - Central Portal token  -> <server id="jfinal">  (id must match
+      <publishingServerId>jfinal</publishingServerId> in the root pom.xml)
+    - GPG key id + passphrase -> used by maven-gpg-plugin during the verify phase
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0
+                              http://maven.apache.org/xsd/settings-1.0.0.xsd">
+
+  <servers>
+    <!--
+      Central Portal user token (NOT your Sonatype password).
+      Generate it at https://central.sonatype.com/account
+    -->
+    <server>
+      <id>jfinal</id>
+      <username>CENTRAL_TOKEN_USERNAME</username>
+      <password>CENTRAL_TOKEN_PASSWORD</password>
+    </server>
+  </servers>
+
+  <profiles>
+    <!-- GPG signing configuration consumed by maven-gpg-plugin. -->
+    <profile>
+      <id>gpg-sign</id>
+      <properties>
+        <gpg.keyname>YOUR_GPG_KEY_ID</gpg.keyname>
+        <gpg.passphrase>YOUR_GPG_PASSPHRASE</gpg.passphrase>
+        <!-- GnuPG 2.1+ in non-interactive/CI environments may also need:
+             <gpg.pinentryMode>loopback</gpg.pinentryMode> -->
+      </properties>
+    </profile>
+  </profiles>
+
+  <activeProfiles>
+    <activeProfile>gpg-sign</activeProfile>
+  </activeProfiles>
+
+</settings>

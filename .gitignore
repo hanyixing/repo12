@@ -51,6 +51,28 @@ a_little_config_pro.txt
 
 dev_plan.txt
 
+# --- secrets / local config (never commit) ---
+# Real Maven credentials live in ~/.m2/settings.xml or a local settings.xml.
+# The committed reference is .mvn/settings.xml.template (a different filename,
+# so it is NOT matched below). examples/demo/maven-settings.xml is also a
+# different filename and stays tracked (it holds only an HTTPS mirror, no creds).
+**/settings.xml
+
+# GPG / signing key material
+*.gpg
+*.asc
+secring.*
+*.pem
+*.key
+
+# Local environment overrides
+.env
+.env.*
+*-local.yml
+
+# Generic credential dumps
+credentials*
+
 
 
 

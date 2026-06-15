@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [ master, claude** ]
+  pull_request:
+    branches: [ master, claude** ]
+  workflow_dispatch:
+
+jobs:
+  build-test-coverage:
+    name: Build, Test & Coverage (JDK 8)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+
+      # NOTE: GitHub runners reach Maven Central over HTTPS by default, so no
+      # custom mirror is required here. We use `test` (not `verify`) to avoid
+      # triggering the maven-gpg-plugin signing that is bound to the verify phase.
+      - name: Build & test (with JaCoCo coverage)
+        run: mvn -B -ntp clean test
+
+      - name: Show coverage summary
+        if: always()
+        run: |
+          if [ -f target/site/jacoco/jacoco.csv ]; then
+            echo "JaCoCo report generated at target/site/jacoco/index.html"
+            awk -F, 'NR>1 {miss+=$4; cov+=$5} END {if (miss+cov>0) printf "Instruction coverage: %.2f%% (%d/%d)\n", 100*cov/(miss+cov), cov, miss+cov}' target/site/jacoco/jacoco.csv
+          else
+            echo "No JaCoCo report found."
+          fi
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage-report
+          path: target/site/jacoco/
+          if-no-files-found: warn
+
+      # Optional external coverage upload — enable by adding the CODECOV_TOKEN secret.
+      # - name: Upload coverage to Codecov
+      #   uses: codecov/codecov-action@v4
+      #   with:
+      #     files: target/site/jacoco/jacoco.xml
+      #     token: ${{ secrets.CODECOV_TOKEN }}

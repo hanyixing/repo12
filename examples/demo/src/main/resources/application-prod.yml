@@ -1,0 +1,24 @@
+# 生产环境：不包含任何明文敏感信息。
+# 敏感值通过环境变量注入（${VAR} 或 ${VAR:default}）：
+#   DB_PASSWORD / REDIS_PASSWORD 没有默认值，未注入时解析为空，绝不写入仓库。
+# 非敏感的连接默认值指向容器编排中的 service 名（mysql / redis）。
+# 监听端口固定为 8080（见 undertow.txt），容器通过端口映射对外暴露。
+
+app:
+  env: prod
+
+logging:
+  level: WARN
+
+server:
+  port: 8080
+
+datasource:
+  url: "${DB_URL:jdbc:mysql://mysql:3306/jfinal_demo?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}"
+  username: "${DB_USERNAME:jfinal}"
+  password: "${DB_PASSWORD}"
+
+redis:
+  host: "${REDIS_HOST:redis}"
+  port: "${REDIS_PORT:6379}"
+  password: "${REDIS_PASSWORD}"

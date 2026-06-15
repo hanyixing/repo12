@@ -1,0 +1,54 @@
+name: Release to Maven Central
+
+# Publishes the JFinal artifact to Maven Central when a version tag (v*) is pushed.
+# Drives the central-publishing-maven-plugin already configured in pom.xml
+# (publishingServerId = "jfinal", autoPublish = true) plus GPG signing.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   CENTRAL_TOKEN_USERNAME  - Central Portal token username (https://central.sonatype.com/account)
+#   CENTRAL_TOKEN_PASSWORD  - Central Portal token password
+#   MAVEN_GPG_PRIVATE_KEY   - ASCII-armored GPG private key used to sign artifacts
+#   MAVEN_GPG_PASSPHRASE    - passphrase for the GPG private key
+#
+# A matching server id "jfinal" is generated into ~/.m2/settings.xml by setup-java
+# below, so it lines up with <publishingServerId>jfinal</publishingServerId> in pom.xml.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    name: Build, sign & deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 8 + Maven settings + GPG
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+          server-id: jfinal                 # must match publishingServerId in pom.xml
+          server-username: MAVEN_USERNAME    # env var consulted for the server username
+          server-password: MAVEN_PASSWORD    # env var consulted for the server password
+          gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+
+      - name: Deploy to Maven Central
+        env:
+          MAVEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
+          MAVEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        # `deploy` runs the verify phase (source jar, javadoc jar, GPG sign) and then
+        # uploads via central-publishing-maven-plugin. The passphrase is supplied
+        # non-interactively via -Dgpg.passphrase. NOTE: if the runner's GnuPG is 2.1+,
+        # maven-gpg-plugin (1.6, in pom.xml) may also need loopback pinentry, e.g. a
+        # <gpgArguments><arg>--pinentry-mode</arg><arg>loopback</arg></gpgArguments>
+        # block added to that plugin's <configuration>.
+        run: mvn -B -ntp clean deploy -Dgpg.passphrase=${MAVEN_GPG_PASSPHRASE}
