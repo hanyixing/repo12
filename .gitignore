@@ -34,9 +34,6 @@ plan.txt
 *.bak
 *.tmp
 *.log
-/bin/
-build.sh
-integration-repo
 /build/
 
 # IDEA metadata and output dirs
@@ -51,9 +48,19 @@ a_little_config_pro.txt
 
 dev_plan.txt
 
+# Environment secrets (NEVER commit real credentials)
+.env
+*.env.local
 
+# Docker compose overrides (local-only)
+docker-compose.override.yml
 
+# Process outputs
+nohup.out
 
+# Benchmark results
+jmh-result.json
+benchmark-results/
 
-
-
+# Integration test repo
+integration-repo

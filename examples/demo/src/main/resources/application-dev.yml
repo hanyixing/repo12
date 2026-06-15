@@ -1,0 +1,20 @@
+# 开发环境：本地数据库/Redis，开启调试日志。
+# 仅用于本地开发，切勿用于生产。
+
+app:
+  env: dev
+
+logging:
+  level: DEBUG
+
+server:
+  port: 8080
+
+datasource:
+  url: "jdbc:mysql://localhost:3306/jfinal_demo?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+  username: root
+  password: root
+
+redis:
+  host: localhost
+  port: 6379

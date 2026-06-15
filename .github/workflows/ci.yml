@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  release:
+    types: [published]
+
+env:
+  JAVA_VERSION: '8'
+  JAVA_DIST: 'temurin'
+
+jobs:
+  # ============================================================
+  # Job 1: Build & Test (runs on every push and PR)
+  # ============================================================
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DIST }}
+          cache: maven
+
+      - name: Build JFinal framework
+        run: mvn -B clean install -DskipTests
+
+      - name: Run tests with coverage
+        run: mvn -B verify
+
+      - name: Build demo application
+        run: cd examples/demo && mvn -B clean package -DskipTests
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+
+      - name: Upload demo JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-jar
+          path: examples/demo/target/app.jar
+
+  # ============================================================
+  # Job 2: Docker build & smoke test (non-PR pushes only)
+  # ============================================================
+  docker:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker compose build
+
+      - name: Start services
+        run: docker compose up -d
+
+      - name: Wait for healthy services
+        run: |
+          echo "Waiting for services to be healthy..."
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8080/health > /dev/null 2>&1; then
+              echo "App is healthy!"
+              exit 0
+            fi
+            echo "Attempt $i: not ready yet..."
+            sleep 2
+          done
+          echo "App failed to become healthy within 60 seconds"
+          docker compose logs
+          exit 1
+
+      - name: Run smoke tests
+        run: |
+          echo "--- Health check ---"
+          curl -sf http://localhost:8080/health
+          echo ""
+          echo "--- Index endpoint ---"
+          curl -sf http://localhost:8080/ | head -c 500
+          echo ""
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v
+
+  # ============================================================
+  # Job 3: Publish to Maven Central (GitHub release only)
+  # ============================================================
+  publish:
+    needs: build
+    if: github.event_name == 'release' && github.event.action == 'published'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }} with GPG
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DIST }}
+          cache: maven
+          server-id: jfinal
+          server-username: MAVEN_USERNAME
+          server-password: MAVEN_PASSWORD
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+
+      - name: Publish to Maven Central
+        run: mvn -B clean deploy -DskipTests -Dgpg.batch=true -Dgpg.pinentryMode=loopback
+        env:
+          MAVEN_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+          MAVEN_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}

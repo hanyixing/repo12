@@ -1,0 +1,5 @@
+# jfinal-undertow 基础配置（安全默认值）。
+# 实际绑定的 host/port 由 DemoApplication 通过 application-{env}.yml 覆盖。
+undertow.host=0.0.0.0
+undertow.port=8080
+undertow.devMode=false
